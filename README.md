@@ -27,14 +27,7 @@ Many students feel nervous in interviews because they only read questions or wat
 5. View your score, average time, and question-wise breakdown.
 6. Click Past Sessions on the home screen to see your earlier results.
 
-## Feedback Rules
-| Condition | Feedback |
-|---|---|
-| Answered within 20 seconds with 20 or more words | Excellent answer with good confidence and timing. |
-| Answered within 40 seconds | Good answer. Try to improve more. |
-| Took more than 40 seconds | You took more time. Practice more. |
-
-The final score is calculated from the average response time (faster average time gives a higher score, with a minimum of 50%).
+* The final score is calculated from the average response time (faster average time gives a higher score, with a minimum of 50%).
 
 ## Tech Stack
 - HTML
