@@ -27,8 +27,6 @@ Many students feel nervous in interviews because they only read questions or wat
 5. View your score, average time, and question-wise breakdown.
 6. Click Past Sessions on the home screen to see your earlier results.
 
-* The final score is calculated from the average response time (faster average time gives a higher score, with a minimum of 50%).
-
 ## Tech Stack
 - HTML
 - CSS
