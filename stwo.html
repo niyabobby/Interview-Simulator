@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interview Simulator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a24;
+      --card: #1c2130;
+      --border: #2a3047;
+      --accent: #4f8ef7;
+      --accent2: #38d9a9;
+      --warn: #f7a84f;
+      --danger: #f75f5f;
+      --text: #e8ecf5;
+      --muted: #7a85a3;
+      --radius: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(79,142,247,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79,142,247,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13,15,20,.85);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .logo { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; letter-spacing: -.5px; }
+    .logo span { color: var(--accent); }
+    .header-badge {
+      font-size: .75rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+      background: rgba(79,142,247,.12); color: var(--accent);
+      border: 1px solid rgba(79,142,247,.25);
+      padding: 5px 12px; border-radius: 99px;
+    }
+
+    /* ── Main wrapper ── */
+    main {
+      max-width: 860px; margin: 0 auto; padding: 40px 20px 80px;
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; animation: fadeUp .4s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Hero / Welcome ── */
+    .hero { text-align: center; padding: 60px 0 40px; }
+    .hero-tag {
+      display: inline-block;
+      font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 600;
+      color: var(--accent2); background: rgba(56,217,169,.1);
+      border: 1px solid rgba(56,217,169,.25); padding: 5px 14px; border-radius: 99px; margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-family: 'Syne', sans-serif; font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800; line-height: 1.1; letter-spacing: -.03em; margin-bottom: 18px;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p {
+      font-size: 1.05rem; color: var(--muted); max-width: 520px;
+      margin: 0 auto 36px; line-height: 1.7;
+    }
+
+    /* ── Category picker ── */
+    .section-label {
+      font-family: 'Syne', sans-serif; font-size: .7rem; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
+    }
+    .categories {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;
+      margin-bottom: 32px;
+    }
+    .cat-btn {
+      background: var(--card); border: 1.5px solid var(--border);
+      color: var(--text); padding: 14px 12px; border-radius: var(--radius);
+      cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: .9rem; font-weight: 500;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      transition: border-color .2s, background .2s, transform .15s;
+    }
+    .cat-btn:hover { border-color: var(--accent); background: rgba(79,142,247,.08); transform: translateY(-2px); }
+    .cat-btn.selected { border-color: var(--accent); background: rgba(79,142,247,.14); color: var(--accent); }
+    .cat-btn .cat-icon { font-size: 1.6rem; }
+    .cat-btn .cat-name { font-weight: 600; }
+    .cat-btn .cat-count { font-size: .75rem; color: var(--muted); }
+    .cat-btn.selected .cat-count { color: rgba(79,142,247,.7); }
+
+    /* ── Difficulty ── */
+    .difficulty-row { display: flex; gap: 10px; margin-bottom: 36px; flex-wrap: wrap; }
+    .diff-btn {
+      padding: 9px 22px; border-radius: 99px; border: 1.5px solid var(--border);
+      background: transparent; color: var(--muted);
+      cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 500;
+      transition: all .2s;
+    }
+    .diff-btn:hover { border-color: var(--muted); color: var(--text); }
+    .diff-btn.selected-easy  { border-color: var(--accent2); color: var(--accent2); background: rgba(56,217,169,.1); }
+    .diff-btn.selected-medium{ border-color: var(--warn);   color: var(--warn);   background: rgba(247,168,79,.1); }
+    .diff-btn.selected-hard  { border-color: var(--danger); color: var(--danger); background: rgba(247,95,95,.1); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: .9rem; letter-spacing: .02em;
+      padding: 14px 32px; border-radius: var(--radius); border: none; cursor: pointer;
+      transition: all .2s; text-transform: uppercase; letter-spacing: .06em;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff;
+      box-shadow: 0 0 30px rgba(79,142,247,.3);
+    }
+    .btn-primary:hover { background: #6ba3f9; box-shadow: 0 0 40px rgba(79,142,247,.45); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: transparent; color: var(--muted);
+      border: 1.5px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+    .btn-success { background: var(--accent2); color: #0d1a14; box-shadow: 0 0 28px rgba(56,217,169,.25); }
+    .btn-success:hover { background: #5de8c0; transform: translateY(-1px); }
+
+    /* ── Interview screen ── */
+    .interview-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 28px; flex-wrap: wrap; gap: 14px;
+    }
+    .q-counter {
+      font-family: 'Syne', sans-serif; font-size: .8rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+    }
+    .q-counter span { color: var(--accent); }
+
+    /* Timer */
+    .timer-wrap { display: flex; align-items: center; gap: 10px; }
+    .timer-circle {
+      width: 56px; height: 56px; border-radius: 50%;
+      border: 3px solid var(--border); position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .timer-circle svg { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); transform: rotate(-90deg); }
+    .timer-circle svg circle { fill: none; stroke-width: 3; stroke-linecap: round; }
+    .timer-circle .ring-bg  { stroke: var(--border); }
+    .timer-circle .ring-fg  { stroke: var(--accent2); transition: stroke-dashoffset .9s linear, stroke .3s; }
+    .timer-value {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text);
+      position: relative; z-index: 1;
+    }
+
+    /* Progress bar */
+    .progress-bar-wrap { background: var(--border); border-radius: 99px; height: 4px; margin-bottom: 28px; overflow: hidden; }
+    .progress-bar-fill {
+      height: 100%; border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .5s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Question card */
+    .q-card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 20px; padding: 32px 36px; margin-bottom: 24px;
+      position: relative; overflow: hidden;
+    }
+    .q-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .q-tag {
+      display: inline-block; font-size: .72rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .1em; padding: 4px 11px; border-radius: 99px; margin-bottom: 16px;
+    }
+    .tag-easy   { background: rgba(56,217,169,.12); color: var(--accent2); border: 1px solid rgba(56,217,169,.25); }
+    .tag-medium { background: rgba(247,168,79,.12);  color: var(--warn);   border: 1px solid rgba(247,168,79,.25); }
+    .tag-hard   { background: rgba(247,95,95,.12);   color: var(--danger); border: 1px solid rgba(247,95,95,.25); }
+    .q-text {
+      font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 700;
+      line-height: 1.5; color: var(--text); letter-spacing: -.01em;
+    }
+
+    /* Answer area */
+    .answer-wrap { position: relative; margin-bottom: 20px; }
+    textarea {
+      width: 100%; min-height: 160px; background: var(--surface);
+      border: 1.5px solid var(--border); border-radius: var(--radius);
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .95rem;
+      line-height: 1.7; padding: 18px 20px; resize: vertical;
+      outline: none; transition: border-color .2s;
+    }
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--muted); }
+    .word-count { text-align: right; font-size: .75rem; color: var(--muted); margin-top: 6px; }
+
+    /* Action row */
+    .action-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+    /* Hint box */
+    .hint-box {
+      background: rgba(79,142,247,.07); border: 1px solid rgba(79,142,247,.2);
+      border-radius: var(--radius); padding: 14px 18px; margin-bottom: 20px;
+      font-size: .88rem; color: var(--muted); line-height: 1.6;
+      display: none;
+    }
+    .hint-box strong { color: var(--accent); }
+
+    /* ── Feedback banner ── */
+    .feedback-banner {
+      border-radius: var(--radius); padding: 16px 20px;
+      margin-bottom: 20px; font-size: .9rem; line-height: 1.6;
+      display: none; align-items: flex-start; gap: 12px;
+    }
+    .feedback-banner.show { display: flex; }
+    .feedback-banner .fb-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 1px; }
+    .fb-excellent { background: rgba(56,217,169,.1);  border: 1px solid rgba(56,217,169,.3); color: var(--accent2); }
+    .fb-good      { background: rgba(79,142,247,.1);  border: 1px solid rgba(79,142,247,.3); color: var(--accent); }
+    .fb-avg       { background: rgba(247,168,79,.1);  border: 1px solid rgba(247,168,79,.3); color: var(--warn); }
+    .fb-slow      { background: rgba(247,95,95,.1);   border: 1px solid rgba(247,95,95,.3);  color: var(--danger); }
+
+    /* ── Results screen ── */
+    .results-hero { text-align: center; padding: 40px 0 32px; }
+    .score-ring-wrap { display: flex; justify-content: center; margin-bottom: 24px; }
+    .score-ring { position: relative; width: 140px; height: 140px; }
+    .score-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .score-ring svg circle { fill: none; stroke-width: 9; }
+    .score-ring .sr-bg { stroke: var(--border); }
+    .score-ring .sr-fill { stroke: var(--accent2); stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+    .score-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .score-pct { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--text); }
+    .score-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+
+    .results-title {
+      font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800;
+      letter-spacing: -.02em; margin-bottom: 8px;
+    }
+    .results-sub { color: var(--muted); font-size: .95rem; margin-bottom: 36px; }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px; margin-bottom: 36px;
+    }
+    .stat-card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 20px 16px; text-align: center;
+    }
+    .stat-val { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; margin-bottom: 4px; }
+    .stat-lbl { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+
+    /* Per-question breakdown */
+    .breakdown-title {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+      margin-bottom: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    }
+    .breakdown-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 36px; }
+    .bk-item {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+      padding: 14px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .bk-num {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem;
+      color: var(--accent); min-width: 24px;
+    }
+    .bk-q { font-size: .88rem; color: var(--text); flex: 1; min-width: 160px; }
+    .bk-time { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+    .bk-badge {
+      font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+      padding: 3px 10px; border-radius: 99px;
+    }
+
+    /* History */
+    .history-section { margin-bottom: 32px; }
+    .history-title {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .history-clear {
+      background: none; border: 1px solid var(--border); color: var(--muted);
+      font-size: .75rem; padding: 4px 12px; border-radius: 99px; cursor: pointer;
+      font-family: 'DM Sans', sans-serif; transition: all .2s;
+    }
+    .history-clear:hover { border-color: var(--danger); color: var(--danger); }
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .hist-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .hist-date { font-size: .8rem; color: var(--muted); }
+    .hist-cat  { font-size: .8rem; color: var(--text); font-weight: 500; }
+    .hist-score { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; }
+    .empty-history { color: var(--muted); font-size: .88rem; text-align: center; padding: 20px 0; }
+
+    .result-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      header { padding: 16px 20px; }
+      main { padding: 28px 16px 60px; }
+      .hero h1 { font-size: 2rem; }
+      .q-card { padding: 22px 20px; }
+      .q-text { font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Interview<span>Sim</span></div>
+  <div class="header-badge">Practice Mode</div>
+</header>
+
+<main>
+
+  <!-- ══════════════ WELCOME SCREEN ══════════════ -->
+  <div class="screen active" id="screen-welcome">
+    <div class="hero">
+      <div class="hero-tag">🎯 Build Interview Confidence</div>
+      <h1>Practice Like It's <em>Real.</em><br>Perform Like a Pro.</h1>
+      <p>One question at a time. Timed responses. Instant feedback. Track your growth across sessions.</p>
+    </div>
+
+    <p class="section-label">Choose a Category</p>
+    <div class="categories" id="cat-grid"></div>
+
+    <p class="section-label">Select Difficulty</p>
+    <div class="difficulty-row">
+      <button class="diff-btn selected-easy" data-diff="easy"   onclick="selectDiff(this,'easy')">🟢 Easy</button>
+      <button class="diff-btn"               data-diff="medium" onclick="selectDiff(this,'medium')">🟡 Medium</button>
+      <button class="diff-btn"               data-diff="hard"   onclick="selectDiff(this,'hard')">🔴 Hard</button>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="start-btn" onclick="startInterview()" disabled>
+        ▶ Start Interview
+      </button>
+      <button class="btn btn-secondary" onclick="showHistory()">📊 Past Sessions</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ INTERVIEW SCREEN ══════════════ -->
+  <div class="screen" id="screen-interview">
+    <div class="interview-header">
+      <div class="q-counter">Question <span id="q-num">1</span> of <span id="q-total">10</span></div>
+      <div class="timer-wrap">
+        <div class="timer-circle">
+          <svg viewBox="0 0 56 56">
+            <circle class="ring-bg" cx="28" cy="28" r="24"/>
+            <circle class="ring-fg" cx="28" cy="28" r="24" id="ring-fg"
+              stroke-dasharray="150.8" stroke-dashoffset="0"/>
+          </svg>
+          <span class="timer-value" id="timer-val">0s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div class="q-card">
+      <span class="q-tag" id="q-tag">Easy</span>
+      <p class="q-text" id="q-text">Loading question…</p>
+    </div>
+
+    <div class="hint-box" id="hint-box">
+      <strong>💡 Hint:</strong> <span id="hint-text"></span>
+    </div>
+
+    <div class="feedback-banner" id="feedback-banner">
+      <div class="fb-icon" id="fb-icon">✅</div>
+      <div id="fb-text">Great answer!</div>
+    </div>
+
+    <div class="answer-wrap">
+      <textarea id="answer-input" placeholder="Type your answer here… speak your thoughts clearly and concisely." oninput="updateWordCount()"></textarea>
+      <div class="word-count"><span id="word-count">0</span> words</div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-primary"   id="submit-btn"  onclick="submitAnswer()">✓ Submit Answer</button>
+      <button class="btn btn-secondary" id="next-btn"    onclick="nextQuestion()" style="display:none">Next →</button>
+      <button class="btn btn-secondary"                  onclick="toggleHint()">💡 Hint</button>
+      <button class="btn btn-secondary"                  onclick="skipQuestion()">⏭ Skip</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ RESULTS SCREEN ══════════════ -->
+  <div class="screen" id="screen-results">
+    <div class="results-hero">
+      <div class="score-ring-wrap">
+        <div class="score-ring">
+          <svg viewBox="0 0 140 140">
+            <circle class="sr-bg"   cx="70" cy="70" r="60"/>
+            <circle class="sr-fill" cx="70" cy="70" r="60"
+              stroke-dasharray="376.99" stroke-dashoffset="376.99" id="sr-fill"/>
+          </svg>
+          <div class="score-center">
+            <div class="score-pct" id="score-pct">0%</div>
+            <div class="score-label">Score</div>
+          </div>
+        </div>
+      </div>
+      <div class="results-title" id="result-title">Well Done!</div>
+      <div class="results-sub"   id="result-sub">Here's how you performed.</div>
+    </div>
+
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <div class="breakdown-title">Question Breakdown</div>
+    <div class="breakdown-list" id="breakdown-list"></div>
+
+    <div class="history-section" id="history-section" style="display:none">
+      <div class="history-title">
+        Past Sessions
+        <button class="history-clear" onclick="clearHistory()">Clear All</button>
+      </div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-success"   onclick="restartWithSameCat()">🔁 Retry Same</button>
+      <button class="btn btn-primary"   onclick="goHome()">🏠 Home</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════
+//  QUESTION BANK
+// ══════════════════════════════════════════
+const questionBank = {
+  "💼 HR & Behavioral": {
+    icon: "💼", count: 12,
+    questions: [
+      { text: "Tell me about yourself.", hint: "Structure: background → skills → why you're here.", diff: "easy"   },
+      { text: "What are your greatest strengths?", hint: "Pick 2–3 relevant to the role with brief examples.", diff: "easy"   },
+      { text: "What is your biggest weakness?", hint: "Be honest, but show self-awareness and growth.", diff: "medium" },
+      { text: "Why do you want to work here?", hint: "Research the company; align their mission with your goals.", diff: "easy"   },
+      { text: "Where do you see yourself in 5 years?", hint: "Show ambition but also loyalty.", diff: "medium" },
+      { text: "Describe a challenging situation and how you handled it.", hint: "Use STAR: Situation → Task → Action → Result.", diff: "medium" },
+      { text: "Why should we hire you over other candidates?", hint: "Unique value proposition — be specific.", diff: "hard"   },
+      { text: "Tell me about a time you failed and what you learned.", hint: "Honest failure + clear lesson = strong answer.", diff: "hard"   },
+      { text: "How do you handle stress and pressure?", hint: "Give a concrete example and a healthy coping strategy.", diff: "medium" },
+      { text: "What motivates you at work?", hint: "Intrinsic motivation tends to impress more.", diff: "easy"   },
+      { text: "Describe your ideal work environment.", hint: "Align with the company culture you've researched.", diff: "easy"   },
+      { text: "How do you prioritize when you have multiple deadlines?", hint: "Show a system: urgency/importance matrix, tools, etc.", diff: "medium" },
+    ]
+  },
+  "💻 Technical": {
+    icon: "💻", count: 10,
+    questions: [
+      { text: "Explain the difference between HTML, CSS, and JavaScript.", hint: "Structure, style, behaviour — give a simple analogy.", diff: "easy"   },
+      { text: "What is OOP and what are its four pillars?", hint: "Encapsulation, Abstraction, Inheritance, Polymorphism.", diff: "medium" },
+      { text: "What is the difference between a stack and a queue?", hint: "LIFO vs FIFO — give a real-world analogy.", diff: "easy"   },
+      { text: "Explain what REST API is and its principles.", hint: "Stateless, client-server, cacheable, uniform interface.", diff: "medium" },
+      { text: "What is the time complexity of binary search?", hint: "O(log n) — explain why.", diff: "medium" },
+      { text: "What is a database index and when should you use one?", hint: "Trade-off: faster reads vs slower writes.", diff: "hard"   },
+      { text: "Explain recursion with an example.", hint: "Factorial or Fibonacci — cover the base case.", diff: "medium" },
+      { text: "What is the difference between GET and POST requests?", hint: "Data in URL vs body, idempotency, use cases.", diff: "easy"   },
+      { text: "What is version control and why is it important?", hint: "Mention Git — collaboration, rollback, history.", diff: "easy"   },
+      { text: "Explain the concept of deadlock in operating systems.", hint: "Four conditions: mutual exclusion, hold & wait, no preemption, circular wait.", diff: "hard"   },
+    ]
+  },
+  "🧠 Aptitude & Logic": {
+    icon: "🧠", count: 8,
+    questions: [
+      { text: "A train travels 60 km/h for 2 hours. How far does it go?", hint: "Distance = Speed × Time.", diff: "easy"   },
+      { text: "If 5 workers take 10 days to finish a job, how long will 10 workers take?", hint: "Inverse proportion — total work stays constant.", diff: "medium" },
+      { text: "What comes next: 2, 6, 12, 20, 30, ___?", hint: "Look at the differences between terms.", diff: "easy"   },
+      { text: "A is the father of B. B is the sister of C. How is A related to C?", hint: "Trace the family tree step by step.", diff: "easy"   },
+      { text: "If all roses are flowers and some flowers fade quickly, do all roses fade quickly?", hint: "Logical syllogism — be careful about 'some'.", diff: "medium" },
+      { text: "You have 8 balls; one is heavier. Using a balance scale only twice, find the odd one.", hint: "Divide into groups of 3, 3, 2.", diff: "hard"   },
+      { text: "How many times does the digit 5 appear from 1 to 100?", hint: "Check units place AND tens place separately.", diff: "medium" },
+      { text: "If today is Wednesday, what day will it be 100 days from now?", hint: "100 ÷ 7 = 14 remainder 2.", diff: "medium" },
+    ]
+  },
+  "🤝 Communication": {
+    icon: "🤝", count: 8,
+    questions: [
+      { text: "How would you explain a complex technical concept to a non-technical stakeholder?", hint: "Analogy, simplify jargon, check understanding.", diff: "medium" },
+      { text: "Describe a time you had a conflict with a teammate. How did you resolve it?", hint: "Focus on the resolution, not the conflict.", diff: "medium" },
+      { text: "How do you give constructive feedback to a peer?", hint: "Sandwich method or SBI: Situation, Behaviour, Impact.", diff: "medium" },
+      { text: "Tell me about a time you had to persuade someone to change their mind.", hint: "Data + empathy + listening.", diff: "hard"   },
+      { text: "How do you handle miscommunication in a team project?", hint: "Early, direct, blame-free conversation.", diff: "easy"   },
+      { text: "What is your approach to active listening?", hint: "Paraphrase, ask clarifying questions, avoid interrupting.", diff: "easy"   },
+      { text: "Describe how you would present bad news to your manager.", hint: "Be direct, offer solutions, own your part.", diff: "hard"   },
+      { text: "How do you ensure your written communication is clear and professional?", hint: "Structure, proofreading, audience awareness.", diff: "easy"   },
+    ]
+  },
+  "🎓 Academic": {
+    icon: "🎓", count: 8,
+    questions: [
+      { text: "What was your favourite project or subject in college and why?", hint: "Connect it to skills relevant for the role.", diff: "easy"   },
+      { text: "How did you manage studies alongside extracurricular activities?", hint: "Time management, planning, prioritisation.", diff: "easy"   },
+      { text: "Describe a group project where you played a leadership role.", hint: "How you delegated, resolved conflicts, delivered results.", diff: "medium" },
+      { text: "Which academic achievement are you most proud of?", hint: "Be specific and explain the effort behind it.", diff: "easy"   },
+      { text: "How has your education prepared you for this role?", hint: "Specific courses, projects, skills alignment.", diff: "medium" },
+      { text: "Tell me about a time you had to learn something difficult quickly.", hint: "Learning strategy + outcome.", diff: "medium" },
+      { text: "What research or thesis work did you do and what impact did it have?", hint: "Methodology, findings, real-world application.", diff: "hard"   },
+      { text: "How do you stay updated with developments in your field?", hint: "Journals, MOOCs, communities, podcasts.", diff: "easy"   },
+    ]
+  },
+};
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let selectedCat  = null;
+let selectedDiff = "easy";
+let questions    = [];
+let currentIdx   = 0;
+let timerInterval= null;
+let elapsed      = 0;
+let sessionData  = [];   // { q, time, skipped, answered }
+let hintVisible  = false;
+const CIRCUMFERENCE = 150.8; // 2πr for r=24
+
+// ══════════════════════════════════════════
+//  BUILD CATEGORY GRID
+// ══════════════════════════════════════════
+function buildCatGrid() {
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML = '';
+  Object.entries(questionBank).forEach(([name, data]) => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.innerHTML = `<span class="cat-icon">${data.icon}</span>
+                     <span class="cat-name">${name.split(' ').slice(1).join(' ')}</span>
+                     <span class="cat-count">${data.count} questions</span>`;
+    btn.onclick = () => selectCat(btn, name);
+    grid.appendChild(btn);
+  });
+}
+
+function selectCat(el, name) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCat = name;
+  document.getElementById('start-btn').disabled = false;
+}
+
+function selectDiff(el, diff) {
+  document.querySelectorAll('.diff-btn').forEach(b => {
+    b.className = 'diff-btn';
+  });
+  el.classList.add('selected-' + diff);
+  selectedDiff = diff;
+}
+
+// ══════════════════════════════════════════
+//  START
+// ══════════════════════════════════════════
+function startInterview() {
+  const pool = questionBank[selectedCat].questions.filter(q => q.diff === selectedDiff);
+  if (pool.length === 0) {
+    alert('No questions available for this category & difficulty. Try another combination!');
+    return;
+  }
+  questions   = shuffle([...pool]).slice(0, Math.min(pool.length, 8));
+  currentIdx  = 0;
+  sessionData = [];
+  showScreen('screen-interview');
+  loadQuestion();
+}
+
+// ══════════════════════════════════════════
+//  QUESTION FLOW
+// ══════════════════════════════════════════
+function loadQuestion() {
+  const q = questions[currentIdx];
+  hintVisible = false;
+  document.getElementById('hint-box').style.display = 'none';
+  document.getElementById('feedback-banner').classList.remove('show');
+  document.getElementById('answer-input').value = '';
+  document.getElementById('answer-input').disabled = false;
+  document.getElementById('word-count').textContent = '0';
+  document.getElementById('submit-btn').style.display = 'inline-flex';
+  document.getElementById('next-btn').style.display   = 'none';
+
+  document.getElementById('q-num').textContent   = currentIdx + 1;
+  document.getElementById('q-total').textContent = questions.length;
+  document.getElementById('q-text').textContent  = q.text;
+  document.getElementById('hint-text').textContent = q.hint;
+
+  const tag = document.getElementById('q-tag');
+  tag.textContent = q.diff.charAt(0).toUpperCase() + q.diff.slice(1);
+  tag.className = 'q-tag tag-' + q.diff;
+
+  const pct = (currentIdx / questions.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  elapsed = 0;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    elapsed++;
+    updateTimerUI();
+  }, 1000);
+}
+
+const timeLimit = { easy: 60, medium: 90, hard: 120 };
+
+function updateTimerUI() {
+  const limit = timeLimit[selectedDiff];
+  const remaining = Math.max(0, limit - elapsed);
+  const progress  = elapsed / limit;
+
+  document.getElementById('timer-val').textContent = elapsed + 's';
+
+  const ring = document.getElementById('ring-fg');
+  const offset = CIRCUMFERENCE * Math.min(progress, 1);
+  ring.style.strokeDashoffset = offset;
+
+  if      (progress < 0.6) ring.style.stroke = 'var(--accent2)';
+  else if (progress < 0.85)ring.style.stroke = 'var(--warn)';
+  else                      ring.style.stroke = 'var(--danger)';
+
+  if (elapsed >= limit) {
+    autoSubmit();
+  }
+}
+
+function autoSubmit() {
+  clearInterval(timerInterval);
+  const answer = document.getElementById('answer-input').value.trim();
+  recordAndFeedback(answer, true);
+}
+
+function submitAnswer() {
+  clearInterval(timerInterval);
+  const answer = document.getElementById('answer-input').value.trim();
+  if (!answer) { shakePlaceholder(); return; }
+  recordAndFeedback(answer, false);
+}
+
+function skipQuestion() {
+  clearInterval(timerInterval);
+  recordAndFeedback('', false, true);
+}
+
+function recordAndFeedback(answer, timedOut, skipped = false) {
+  const limit = timeLimit[selectedDiff];
+  const words = answer ? answer.split(/\s+/).filter(Boolean).length : 0;
+
+  let grade, fbClass, icon, msg;
+  if (skipped) {
+    grade='skip'; fbClass='fb-slow'; icon='⏭';
+    msg = 'Question skipped. Try not to skip in real interviews — give it your best shot!';
+  } else if (timedOut) {
+    grade='slow'; fbClass='fb-slow'; icon='⏰';
+    msg = `Time's up! You went over the ${limit}s limit. Practice responding faster.`;
+  } else if (elapsed <= limit * 0.5 && words >= 20) {
+    grade='excellent'; fbClass='fb-excellent'; icon='🌟';
+    msg = `Excellent! Answered in ${elapsed}s with ${words} words — concise and timely.`;
+  } else if (elapsed <= limit * 0.75 && words >= 10) {
+    grade='good'; fbClass='fb-good'; icon='✅';
+    msg = `Good answer in ${elapsed}s. Try to add a bit more detail for impact.`;
+  } else if (words < 10 && !timedOut) {
+    grade='avg'; fbClass='fb-avg'; icon='💬';
+    msg = `Your answer is quite brief (${words} words). Elaborate more in real interviews.`;
+  } else {
+    grade='avg'; fbClass='fb-avg'; icon='⏱';
+    msg = `Took ${elapsed}s. You're within the limit but aim for the first half of the window.`;
+  }
+
+  sessionData.push({ q: questions[currentIdx].text, time: elapsed, grade, skipped, words });
+
+  const banner = document.getElementById('feedback-banner');
+  banner.className = `feedback-banner show ${fbClass}`;
+  document.getElementById('fb-icon').textContent = icon;
+  document.getElementById('fb-text').textContent = msg;
+
+  document.getElementById('answer-input').disabled = true;
+  document.getElementById('submit-btn').style.display = 'none';
+  document.getElementById('next-btn').style.display   = 'inline-flex';
+
+  const pct = ((currentIdx + 1) / questions.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx >= questions.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+function toggleHint() {
+  hintVisible = !hintVisible;
+  document.getElementById('hint-box').style.display = hintVisible ? 'block' : 'none';
+}
+
+function updateWordCount() {
+  const words = document.getElementById('answer-input').value.trim().split(/\s+/).filter(Boolean).length;
+  document.getElementById('word-count').textContent = words;
+}
+
+function shakePlaceholder() {
+  const ta = document.getElementById('answer-input');
+  ta.style.borderColor = 'var(--danger)';
+  ta.placeholder = '⚠️ Please type your answer before submitting!';
+  setTimeout(() => {
+    ta.style.borderColor = '';
+    ta.placeholder = 'Type your answer here… speak your thoughts clearly and concisely.';
+  }, 2000);
+}
+
+// ══════════════════════════════════════════
+//  RESULTS
+// ══════════════════════════════════════════
+function showResults() {
+  showScreen('screen-results');
+
+  const total     = sessionData.length;
+  const answered  = sessionData.filter(s => !s.skipped && s.grade !== 'slow').length;
+  const excellent = sessionData.filter(s => s.grade === 'excellent').length;
+  const avgTime   = Math.round(sessionData.reduce((a,b) => a + b.time, 0) / total);
+  const pct       = Math.round((answered / total) * 100);
+
+  // Score ring animation
+  setTimeout(() => {
+    const offset = 376.99 * (1 - pct / 100);
+    document.getElementById('sr-fill').style.strokeDashoffset = offset;
+    const fill = document.getElementById('sr-fill');
+    if      (pct >= 80) fill.style.stroke = 'var(--accent2)';
+    else if (pct >= 50) fill.style.stroke = 'var(--accent)';
+    else                fill.style.stroke = 'var(--warn)';
+  }, 200);
+
+  document.getElementById('score-pct').textContent = pct + '%';
+
+  let title, sub;
+  if      (pct >= 85) { title = '🌟 Outstanding!';         sub = 'You are interview-ready. Keep it up!'; }
+  else if (pct >= 65) { title = '👍 Good Performance!';    sub = 'A little more practice and you\'ll ace it.'; }
+  else if (pct >= 40) { title = '📈 Keep Practising!';     sub = 'You\'re improving — consistency is key.'; }
+  else                { title = '💪 Don\'t Give Up!';       sub = 'Every expert was once a beginner. Try again!'; }
+
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-sub').textContent   = sub;
+
+  // Stats
+  const sg = document.getElementById('stats-grid');
+  sg.innerHTML = `
+    <div class="stat-card"><div class="stat-val" style="color:var(--accent)">${answered}/${total}</div><div class="stat-lbl">Answered</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--accent2)">${excellent}</div><div class="stat-lbl">Excellent</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--warn)">${avgTime}s</div><div class="stat-lbl">Avg Time</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--text)">${selectedDiff.charAt(0).toUpperCase()+selectedDiff.slice(1)}</div><div class="stat-lbl">Difficulty</div></div>
+  `;
+
+  // Breakdown
+  const bl = document.getElementById('breakdown-list');
+  bl.innerHTML = sessionData.map((s, i) => {
+    let bc, bt;
+    if      (s.skipped)         { bc='tag-hard';   bt='Skipped'; }
+    else if (s.grade==='excellent'){ bc='tag-easy'; bt='Excellent'; }
+    else if (s.grade==='good')   { bc='tag-easy';   bt='Good'; }
+    else if (s.grade==='avg')    { bc='tag-medium'; bt='Average'; }
+    else                         { bc='tag-hard';   bt='Timed Out'; }
+    return `<div class="bk-item">
+      <div class="bk-num">Q${i+1}</div>
+      <div class="bk-q">${s.q}</div>
+      <div class="bk-time">${s.time}s · ${s.words}w</div>
+      <span class="bk-badge q-tag ${bc}">${bt}</span>
+    </div>`;
+  }).join('');
+
+  // Save to localStorage
+  saveSession(pct, avgTime);
+  renderHistory();
+}
+
+// ══════════════════════════════════════════
+//  LOCAL STORAGE
+// ══════════════════════════════════════════
+function saveSession(score, avgTime) {
+  const history = getHistory();
+  history.unshift({
+    date : new Date().toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}),
+    cat  : selectedCat,
+    diff : selectedDiff,
+    score,
+    avgTime,
+    total: sessionData.length,
+  });
+  localStorage.setItem('interviewsim_history', JSON.stringify(history.slice(0, 20)));
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('interviewsim_history')) || []; }
+  catch { return []; }
+}
+
+function renderHistory() {
+  const history = getHistory();
+  const section = document.getElementById('history-section');
+  const list    = document.getElementById('history-list');
+  if (history.length === 0) {
+    section.style.display = 'none'; return;
+  }
+  section.style.display = 'block';
+  list.innerHTML = history.map(h => {
+    const col = h.score >= 80 ? 'var(--accent2)' : h.score >= 50 ? 'var(--accent)' : 'var(--warn)';
+    return `<div class="hist-item">
+      <span class="hist-date">${h.date}</span>
+      <span class="hist-cat">${h.cat}</span>
+      <span style="font-size:.78rem;color:var(--muted)">${h.diff}</span>
+      <span class="hist-score" style="color:${col}">${h.score}%</span>
+    </div>`;
+  }).join('');
+}
+
+function showHistory() {
+  showScreen('screen-results');
+  document.getElementById('score-pct').textContent = '—';
+  document.getElementById('result-title').textContent = '📊 Your Past Sessions';
+  document.getElementById('result-sub').textContent   = 'Review your progress over time.';
+  document.getElementById('stats-grid').innerHTML     = '';
+  document.getElementById('breakdown-list').innerHTML = '';
+  document.getElementById('sr-fill').style.strokeDashoffset = 376.99;
+  renderHistory();
+  if (getHistory().length === 0) {
+    document.getElementById('history-list').innerHTML = '<p class="empty-history">No sessions yet. Complete your first interview!</p>';
+    document.getElementById('history-section').style.display = 'block';
+  }
+}
+
+function clearHistory() {
+  if (!confirm('Clear all session history?')) return;
+  localStorage.removeItem('interviewsim_history');
+  renderHistory();
+  document.getElementById('history-list').innerHTML = '<p class="empty-history">History cleared.</p>';
+}
+
+// ══════════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goHome() {
+  clearInterval(timerInterval);
+  showScreen('screen-welcome');
+}
+
+function restartWithSameCat() {
+  startInterview();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+buildCatGrid();
+</script>
+</body>
+</html>
