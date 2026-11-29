@@ -43,17 +43,20 @@ The final score is calculated from the average response time (faster average tim
 - Local Storage
 
 ## Project Structure
-index.html      # Page structure (welcome, interview, and results screens)
-design.css      # Styling
-logic.js        # Application logic
-README.me
+```
+Interview-Simulator/
+├── index.html      # Page structure (welcome, interview, and results screens)
+├── design.css      # Styling
+├── logic.js        # Application logic
+└── README.md
+```
 
-### Run It Locally
-1. Clone the repository:
-bash
-git clone https://github.com/your-username/interview-simulator.git
-2. Open the folder and double-click index.html in your browser.
+## Run Locally
+1. Clone the repository: https://github.com/niyabobby/Interview-Simulator.git
+2. Open the folder and double-click `index.html` in your browser.
+
 No installation or build step is needed.
+
 
 ## Future Improvements
 - Make the difficulty levels change the questions (the selection is currently saved to history but uses the same question set)
