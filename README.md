@@ -2,7 +2,7 @@
 
 A web-based interview practice platform that helps students rehearse answering questions under time pressure, with instant feedback and progress tracking across sessions.
 
-#### Live demo: 
+#### Live demo: https://niyabobby.github.io/Interview-Simulator/
 Built with HTML, CSS, and JavaScript. No frameworks, no backend, no database.
 
 ## Why I Built This
